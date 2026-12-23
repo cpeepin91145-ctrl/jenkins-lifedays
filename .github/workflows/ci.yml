@@ -1,0 +1,47 @@
+name: Python CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests and package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: python -m pytest -q --junitxml=results.xml
+
+      - name: Build application archive
+        run: |
+          mkdir -p dist
+          tar -czf dist/lifedays.tar.gz app.py calculator.py VERSION requirements.txt templates static
+
+      - name: Upload test report and package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifedays-ci-results
+          path: |
+            results.xml
+            dist/lifedays.tar.gz
+          if-no-files-found: ignore
